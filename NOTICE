@@ -1,0 +1,11 @@
+HelpMe contiene componenti di terzi, che restano soggette alle rispettive licenze:
+- Capacitor (Ionic) - licenza MIT
+- Android Jetpack / AndroidX (WorkManager, Core) - Apache License 2.0
+- Google Play Services (Identity) - termini d'uso Google
+- Firebase (Authentication, Firestore) - termini d'uso Google
+- Gemini API - termini d'uso Google
+Gli atti normativi riprodotti provengono da fonti ufficiali pubbliche
+(Normattiva / Gazzetta Ufficiale).
+La licenza di HelpMe (file LICENSE) non si applica a tali componenti.
+
+HelpMe includes third-party components that remain under their own licences (listed above).
