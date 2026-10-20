@@ -1,0 +1,50 @@
+name: Avviso aggiornamento
+
+# Quando viene pubblicata una release, manda a tutti i telefoni (argomento "aggiornamenti") l'avviso di nuova versione.
+# Nessuna chiave salvata: GitHub si identifica presso Google con un token temporaneo (Workload Identity Federation),
+# valido solo per questo repository e solo per il permesso di inviare messaggi.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag da annunciare (es. v2.06.13). Solo per prova manuale."
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  invia:
+    if: ${{ github.event_name == 'workflow_dispatch' || !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Autenticazione su Google
+        id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/399164879432/locations/global/workloadIdentityPools/github/providers/github-helpme-apk
+          service_account: notifiche-aggiornamenti@helpme-nexora.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/firebase.messaging
+
+      - name: Invia l'avviso
+        env:
+          TAG_RELEASE: ${{ github.event.release.tag_name }}
+          TAG_MANUALE: ${{ github.event.inputs.tag }}
+          TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          set -euo pipefail
+          TAG="${TAG_RELEASE:-$TAG_MANUALE}"
+          if ! [[ "$TAG" =~ ^v([0-9]+)\.([0-9]{2})\.([0-9]{2})$ ]]; then
+            echo "Tag non valido: $TAG"; exit 1
+          fi
+          VERSIONE=$(( ${BASH_REMATCH[1]} * 10000 + 10#${BASH_REMATCH[2]} * 100 + 10#${BASH_REMATCH[3]} ))
+          echo "Annuncio $TAG (codice $VERSIONE)"
+          curl --fail-with-body -sS -X POST \
+            "https://fcm.googleapis.com/v1/projects/helpme-nexora/messages:send" \
+            -H "Authorization: Bearer $TOKEN" \
+            -H "Content-Type: application/json" \
+            -d "{\"message\":{\"topic\":\"aggiornamenti\",\"data\":{\"tipo\":\"aggiornamento\",\"versione\":\"$VERSIONE\"},\"android\":{\"priority\":\"HIGH\",\"ttl\":\"86400s\"}}}"
